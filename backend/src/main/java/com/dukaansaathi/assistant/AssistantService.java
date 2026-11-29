@@ -144,12 +144,15 @@ public class AssistantService {
     private final ShopSummary summary;
     private final ProductService productService;
     private final CreditSaleService creditSales;
+    private final com.dukaansaathi.voice.SpeechToText stt;
     /** A voice-made item starts with this reorder level; the owner can change it (and the prices) in Inventory. */
     private static final double NEW_ITEM_REORDER = 5;
 
     public AssistantService(AssistantRepository repo, CommandParser parser, InventoryRepository inventory,
                             InventoryService inventoryService, CustomerRepository customers, CustomerService customerService,
-                            DashboardRepository dashboard, AdvisorRepository advisor, OrderService orders, AppClock clock, ObjectMapper json, GeminiClient gemini, ShopSummary summary, ProductService productService, CreditSaleService creditSales) {
+                            DashboardRepository dashboard, AdvisorRepository advisor, OrderService orders, AppClock clock, ObjectMapper json, GeminiClient gemini, ShopSummary summary, ProductService productService, CreditSaleService creditSales,
+                            com.dukaansaathi.voice.SpeechToText stt) {
+        this.stt = stt;
         this.repo = repo;
         this.parser = parser;
         this.inventory = inventory;
@@ -170,7 +173,7 @@ public class AssistantService {
     // ------------------------------------------------------------------ understanding
 
     /**
-     * via is "gnani" (spoken, heard by the Gnani speech service), "voice" (spoken, heard by the browser) or "typed".
+     * via is "gnani" (spoken, heard by the server speech-to-text: Whisper or Gnani), "voice" (spoken, heard by the browser) or "typed".
      * sent is the context of the previous reply (null for the first sentence), which lets short follow-ups be understood.
      */
     @Transactional
@@ -265,7 +268,7 @@ public class AssistantService {
         Context next = outcome.context() != null ? outcome.context() : carry(ctx, p);
         boolean needsConfirm = !outcome.actions().isEmpty();
         String id = repo.save(shop, original.trim(), HINGLISH.matcher(text.toLowerCase()).find() ? "hinglish" : "en",
-                "gnani".equals(via) ? "Gnani Prisma" : "voice".equals(via) ? "Browser" : "Typed", stored(p.intent().name(), outcome.actions()),
+                "gnani".equals(via) ? stt.engineName() : "voice".equals(via) ? "Browser" : "Typed", stored(p.intent().name(), outcome.actions()),
                 p.products().size() == 1 ? p.products().get(0).productId() : null,
                 p.products().isEmpty() ? "INTENT_ONLY" : "CATALOGUE_MATCH", needsConfirm ? "PENDING" : "NOT_REQUIRED", clock.today().atTime(LocalTime.now()));
         String message = outcome.message();

@@ -43,9 +43,11 @@ public class VoiceController {
     private final VoiceService voices;
     private final GeminiClient gemini;
     private final VoiceLock voiceLock;
+    private final SpeechToText stt;
 
     public VoiceController(AuthService auth, GnaniClient gnani, UsageLimit limit, VoiceVocabulary vocabulary, VoiceService voices, GeminiClient gemini,
-                           VoiceLock voiceLock) {
+                           VoiceLock voiceLock, SpeechToText stt) {
+        this.stt = stt;
         this.gemini = gemini;
         this.voiceLock = voiceLock;
         this.auth = auth;
@@ -73,7 +75,7 @@ public class VoiceController {
         limit.check(who.shopId(), "listen", LISTENS_PER_MINUTE);
         try {
             if (!voiceLock.isOwner(who.userId(), audio.getBytes())) return Map.of("text", ""); // not the owner's voice: nothing was heard
-            return Map.of("text", gnani.transcribe(audio.getBytes(), "speech.wav", vocabulary.forShop(who.shopId()), language));
+            return Map.of("text", stt.transcribe(audio.getBytes(), "speech.wav", vocabulary.forShop(who.shopId()), language));
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }

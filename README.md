@@ -28,7 +28,8 @@ The `Dockerfile` builds the website and the Java server into one image. On Rende
 
 | Name | Value |
 |---|---|
-| `GNANI_API_KEY` | your Gnani key (the `vach_...` string) |
+| `GNANI_API_KEY` | your Gnani key (the `vach_...` string): Munim Ji's voice, and speech-to-text when there is no Wispr key |
+| `WISPR_API_KEY` | your Wispr Flow key: the microphone's speech-to-text (see [Voice: Wispr Flow speech-to-text](#voice-wispr-flow-speech-to-text)) |
 | `GEMINI_API_KEY` | your Gemini key (understands other languages and answers questions about the shop) |
 | `DEMO_EMAIL` | the email that opens the demo shop |
 | `SPRING_MAIL_HOST`, `SPRING_MAIL_PORT`, `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD`, `SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH`, `SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE`, `DUKAAN_MAIL_FROM` | to email login codes (see `backend/config/local.properties.example`) |
@@ -64,6 +65,39 @@ Tap the mic in the top bar (or any other mic) and Munim Ji opens as a small pane
 If two customers share a name, Munim Ji asks which one (showing phone and pending amount); say the last digits of the phone, or "pehla" / "dusra". An unknown customer or product is reported as not found, nothing is guessed. Every change is saved in the credit ledger / stock movements and in `audit_log`, and every sentence is kept in `voice_utterances` (see Conversations). Answers always come from the database, never from guessing.
 
 How it works: `assistant/CommandParser.java` finds the intent with keywords; `AssistantService.java` runs only checked actions. A proposed change is stored on the server and can be confirmed once, so it cannot be changed or repeated from the browser. The parser is deliberately simple; to understand more sentences add keywords there, or replace it with an LLM later (nothing else needs to change: speech in and out is separate, see below).
+
+## Voice: Wispr Flow speech-to-text
+
+With a [Wispr Flow](https://wisprflow.ai) API key, what the shopkeeper says into the microphone is turned into text by Wispr Flow. Munim Ji's spoken replies still come from Gnani (below), so keep both keys. Without a Wispr key, Gnani does the speech-to-text as before.
+
+**Getting the key:** sign in to the Wispr Flow Developer Platform at https://platform.wisprflow.ai, then **API Keys > Create new key**. The key is shown only once. API access must be approved by the Flow team (enterprise@wisprflow.ai); for a hackathon, ask the organisers.
+
+**Where the app reads each key from.** Spring Boot looks in these places, and the first one that has the setting wins:
+
+| Setting | Environment variable (Render) | Line in `backend/config/local.properties` (your computer) | Used by |
+|---|---|---|---|
+| Wispr Flow key | `WISPR_API_KEY` | `wispr.api-key=...` | `voice/WisprClient.java`: speech-to-text |
+| Gnani key | `GNANI_API_KEY` | `gnani.api-key=vach_...` | `voice/GnaniClient.java`: text-to-speech, plus speech-to-text without Wispr |
+| Gemini key | `GEMINI_API_KEY` | `gemini.api-key=...` | `assistant/GeminiClient.java` |
+
+Environment variables beat `local.properties`. Spring maps `WISPR_API_KEY` to `wispr.api-key` by itself (capitals and `_` become lower case and `.`/`-`). `local.properties` is loaded through `spring.config.import` in `application.properties`, is git-ignored, and is never copied into the Docker image. On Render the keys therefore exist only as environment variables. The browser never sees any key: it only calls this app's `/api/voice`.
+
+**On your computer:** add `wispr.api-key=your-key` to `backend/config/local.properties` and restart the backend.
+
+**On Render:**
+1. Open the service (`galla`) and go to **Environment**.
+2. **Add Environment Variable**: key `WISPR_API_KEY`, value your Wispr key. Keep `GNANI_API_KEY` too.
+3. **Save Changes**. Render redeploys the service with the new key.
+4. If you create the service from the Blueprint (`render.yaml`), Render asks for `WISPR_API_KEY` along with the other secrets.
+
+To check that it works, speak a command to Munim Ji. The Conversations page and `audit_log` then show **Wispr Flow** as the engine that heard it. The server log shows `Wispr speech-to-text answered 401` if the key is wrong.
+
+**How it works:**
+- The browser records one sentence at a time as a 16 kHz WAV file (`components/mic.js`), which is exactly what Wispr Flow takes. The server base64-encodes it and sends it to `POST https://platform-api.wisprflow.ai/api/v1/dash/api` with `Authorization: Bearer <key>`. The transcript comes back in `text`.
+- The shop's customer names, product names and Munim Ji's command words go in `context.dictionary_context`, so Wispr spells them the shop's way.
+- The language the person picked is sent as `language: ["hi"]`. When nothing is picked, Wispr detects the language (set `wispr.language=hi` to force one).
+- `voice/SpeechToText.java` chooses the engine: Wispr when its key is set and the audio is WAV, otherwise Gnani. Uploaded mp3/m4a/webm recordings go to Gnani, because Wispr only takes WAV.
+- Settings in `application.properties`: `wispr.base-url`, `wispr.language`.
 
 ## Voice: Gnani speech
 

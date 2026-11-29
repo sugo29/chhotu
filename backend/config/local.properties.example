@@ -28,3 +28,8 @@ dukaan.demo-email=your.address@gmail.com
 # ---- 4. Speech: Gnani speech-to-text and text-to-speech (optional) ------------------------------
 # With a key, the microphone and Munim Ji's spoken replies use Gnani; without one the browser's own speech is used.
 # gnani.api-key=vach_your-key-here
+
+# ---- 5. Speech-to-text: Wispr Flow (optional) ---------------------------------------------------
+# With a key (from https://platform.wisprflow.ai > API Keys), what the shopkeeper says is heard by Wispr Flow instead of Gnani.
+# Gnani still speaks Munim Ji's replies, so keep the Gnani key too.
+# wispr.api-key=your-wispr-key

@@ -25,7 +25,7 @@ import com.dukaansaathi.audit.AuditRepository;
 import com.dukaansaathi.auth.ShopContext;
 import com.dukaansaathi.config.AppClock;
 import com.dukaansaathi.recordings.RecordingRepository.Recording;
-import com.dukaansaathi.voice.GnaniClient;
+import com.dukaansaathi.voice.SpeechToText;
 import com.dukaansaathi.voice.UsageLimit;
 import com.dukaansaathi.voice.VoiceVocabulary;
 
@@ -54,17 +54,17 @@ public class RecordingService {
     private final RecordingRepository repo;
     private final AuditRepository audit;
     private final AppClock clock;
-    private final GnaniClient gnani;
+    private final SpeechToText stt;
     private final VoiceVocabulary vocabulary;
     private final UsageLimit limit;
     private final Path folder;
 
-    public RecordingService(RecordingRepository repo, AuditRepository audit, AppClock clock, GnaniClient gnani,
+    public RecordingService(RecordingRepository repo, AuditRepository audit, AppClock clock, SpeechToText stt,
                             VoiceVocabulary vocabulary, UsageLimit limit, @Value("${dukaan.recordings-dir:./data/recordings}") String folder) {
         this.repo = repo;
         this.audit = audit;
         this.clock = clock;
-        this.gnani = gnani;
+        this.stt = stt;
         this.vocabulary = vocabulary;
         this.limit = limit;
         this.folder = Path.of(folder).toAbsolutePath();
@@ -119,11 +119,11 @@ public class RecordingService {
 
     /** Reads a short recording with the speech service. If that fails the upload still stands and the text can be typed. */
     private void transcribeNow(ShopContext who, String id, byte[] audio, String fileName) {
-        if (!gnani.configured() || audio.length > MAX_AUTO_BYTES) return;
+        if (!stt.canRead(fileName) || audio.length > MAX_AUTO_BYTES) return;
         try {
             limit.check(who.shopId(), "auto", AUTO_PER_MINUTE); // uploads must not be a way round the limits on the paid service
-            String text = gnani.transcribe(audio, fileName, vocabulary.forShop(who.shopId()));
-            if (!text.isBlank()) repo.saveTranscript(who.shopId(), id, text.length() > MAX_TRANSCRIPT ? text.substring(0, MAX_TRANSCRIPT) : text, "Gnani Prisma");
+            String text = stt.transcribe(audio, fileName, vocabulary.forShop(who.shopId()), null);
+            if (!text.isBlank()) repo.saveTranscript(who.shopId(), id, text.length() > MAX_TRANSCRIPT ? text.substring(0, MAX_TRANSCRIPT) : text, stt.engineName(fileName));
         } catch (RuntimeException e) {
             log.warn("Could not read recording {} automatically: {}", id, e.getMessage());
         }

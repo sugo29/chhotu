@@ -10,7 +10,9 @@ services:
     healthCheckPath: /
     autoDeploy: true
     envVars:
-      - key: GNANI_API_KEY     # speech to text and text to speech
+      - key: GNANI_API_KEY     # text to speech (Munim Ji's voice); also speech to text when there is no Wispr key
+        sync: false
+      - key: WISPR_API_KEY     # speech to text with Wispr Flow (https://platform.wisprflow.ai > API Keys)
         sync: false
       - key: GEMINI_API_KEY    # understands other languages and answers questions about the shop
         sync: false
