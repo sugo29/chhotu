@@ -76,7 +76,6 @@ With a [Wispr Flow](https://wisprflow.ai) API key, what the shopkeeper says into
 | Setting | Environment variable (Render) | Line in `backend/config/local.properties` (your computer) | Used by |
 |---|---|---|---|
 | Wispr Flow key | `WISPR_API_KEY` | `wispr.api-key=...` | `voice/WisprClient.java`: speech-to-text |
-| Gnani key | `GNANI_API_KEY` | `gnani.api-key=vach_...` | `voice/GnaniClient.java`: text-to-speech, plus speech-to-text without Wispr |
 | Gemini key | `GEMINI_API_KEY` | `gemini.api-key=...` | `assistant/GeminiClient.java` |
 
 Environment variables beat `local.properties`. Spring maps `WISPR_API_KEY` to `wispr.api-key` by itself (capitals and `_` become lower case and `.`/`-`). `local.properties` is loaded through `spring.config.import` in `application.properties`, is git-ignored, and is never copied into the Docker image. On Render the keys therefore exist only as environment variables. The browser never sees any key: it only calls this app's `/api/voice`.
