@@ -97,16 +97,6 @@ To check that it works, speak a command to Munim Ji. The Conversations page and 
 - `voice/SpeechToText.java` chooses the engine: Wispr when its key is set and the audio is WAV, otherwise Gnani. Uploaded mp3/m4a/webm recordings go to Gnani, because Wispr only takes WAV.
 - Settings in `application.properties`: `wispr.base-url`, `wispr.language`.
 
-## Voice: Gnani speech
-
-With a Gnani Vachana API key, the microphone and Munim Ji's voice use Gnani, which is much better with Hindi and Hinglish than the browser's speech. Without a key everything still works with the browser's own speech.
-
-1. Put the key in **`backend/config/local.properties`** (private, never shared): `gnani.api-key=vach_...`, then restart the backend. (Or set the `GNANI_API_KEY` environment variable.) The key stays on the server: the browser only talks to this app's `/api/voice`.
-2. **Listening** (`POST /api/voice/transcribe`): the browser records one sentence at a time (it detects when you start and stop talking, `components/mic.js`) as a small WAV file; Gnani Prisma turns it into Hinglish text in English letters ("ramesh ne 500 rupay de diye"), which Munim Ji reads like typed text. The shop's customer and product names plus Munim Ji's command words are sent as a word-boost list, so names and words like "kholo" and "udhaar" are recognised better.
-3. **Speaking** (`POST /api/voice/speak`): Munim Ji's reply is turned into speech by Gnani Timbre, always with the **`timbre-v3.0`** model. **Settings > Voice Selection** lets each person choose one of its 13 voices (Avinash, Shivani, Lakshmi, Kalpana, Shubham, Prakash, Devansh, Yashraj, Chetana, Vasudha, Riyaa, Tarika, Harshad; Gnani's own list) and listen to a sample first. The choice is saved on the person's profile (`users.tts_voice`; Shivani until they choose), so it survives logging out and in. The server reads it for every reply and sends it to Gnani as the request's `voice` field, so the same voice speaks in Inventory, Business Advisor and Customer Handling; the language, wording and answers do not change. The browser never says which voice to use. `voice/VoiceCatalog.java` holds the list: a voice that belongs to another Gnani model (like the old Nalini) is rejected by Gnani with 400, so only these names are accepted. Amounts and numbers are written out in words first (`voice/SpeechText.java`: "₹1,173" becomes "one thousand one hundred seventy three rupees"), because the voice drops the ₹ sign and reads "38" digit by digit.
-4. **Uploaded recordings** up to a minute long are turned into text automatically (`recordings/RecordingService.java`); you check the text and send it to Munim Ji.
-5. Settings in `application.properties`: `gnani.stt-language`, `gnani.tts-language` (the voice and the model are not settings any more: see above). Each shop can make at most 40 listen and 60 speak requests a minute, so one shop cannot use up the paid service.
-
 What leaves the server: the audio of each sentence you speak or upload, and the text of Munim Ji's replies. If that is not acceptable for a shop, leave the key unset.
 
 ## What the Inventory page can do
