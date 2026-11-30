@@ -239,6 +239,3 @@ Rules the code follows: the shop always comes from the login session, never from
 
 To move from the local H2 file to PostgreSQL: swap the `h2` dependency in `backend/pom.xml` for the PostgreSQL driver and change the three `spring.datasource.*` lines.
 
-## Not built yet
-
-Recording sales and expenses, Hindi in Devanagari letters and the language selector (multilingual), an LLM for sentences the keyword parser does not understand, Gnani's live streaming (the app records one sentence at a time instead), sending reminders automatically from the server, and SMS/email for OTPs. Everything on the Home, Inventory, Business Advisor and Customer Handling pages works except the language selector.
