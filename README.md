@@ -28,7 +28,6 @@ The `Dockerfile` builds the website and the Java server into one image. On Rende
 
 | Name | Value |
 |---|---|
-| `GNANI_API_KEY` | your Gnani key (the `vach_...` string): Munim Ji's voice, and speech-to-text when there is no Wispr key |
 | `WISPR_API_KEY` | your Wispr Flow key: the microphone's speech-to-text (see [Voice: Wispr Flow speech-to-text](#voice-wispr-flow-speech-to-text)) |
 | `GEMINI_API_KEY` | your Gemini key (understands other languages and answers questions about the shop) |
 | `DEMO_EMAIL` | the email that opens the demo shop |
