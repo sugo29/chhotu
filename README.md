@@ -1,4 +1,4 @@
-# Galla
+# E-Galla
 
 **One-page pitch:** [PITCH.md](PITCH.md)  |  **Live app:** https://chhotu.onrender.com
 
